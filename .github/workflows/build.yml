@@ -50,6 +50,8 @@ jobs:
         cat << 'EOF' > gradle.properties
         android.useAndroidX=true
         android.enableJetifier=true
+        android.nonTransitiveRClass=true
+        android.enableD8.desugaring=false
         EOF
 
         cat << 'EOF' > app/build.gradle
@@ -72,7 +74,7 @@ jobs:
             }
             packaging {
                 resources {
-                    excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/ASL2.0', 'META-INF/*.kotlin_module']
+                    pickFirsts += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/ASL2.0', 'META-INF/*.kotlin_module']
                 }
             }
         }
