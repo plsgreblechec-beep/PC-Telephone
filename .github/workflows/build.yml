@@ -1,21 +1,152 @@
-name: Build APK
+name: Auto Build APK
 on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+    
     - name: Set up JDK 17
       uses: actions/setup-java@v4
       with:
         java-version: '17'
         distribution: 'temurin'
-    - name: Build APK
+        
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v3
+      with:
+        gradle-version: 8.4
+
+    - name: Generate All Files
       run: |
-        gradle wrapper
-        ./gradlew assembleDebug
+        mkdir -p app/src/main/java/com/example/mapper
+        mkdir -p app/src/main/res/xml
+        
+        cat << 'EOF' > settings.gradle
+        pluginManagement {
+            repositories {
+                google()
+                mavenCentral()
+                gradlePluginPortal()
+            }
+        }
+        dependencyResolutionManagement {
+            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+            repositories {
+                google()
+                mavenCentral()
+            }
+        }
+        rootProject.name = "MouseMapper"
+        include ':app'
+        EOF
+
+        cat << 'EOF' > build.gradle
+        plugins {
+            id 'com.android.application' version '8.2.2' apply false
+        }
+        EOF
+
+        cat << 'EOF' > app/build.gradle
+        plugins {
+            id 'com.android.application'
+        }
+        android {
+            namespace 'com.example.mapper'
+            compileSdk 34
+            defaultConfig {
+                applicationId "com.example.mapper"
+                minSdk 24
+                targetSdk 34
+                versionCode 1
+                versionName "1.0"
+            }
+            compileOptions {
+                sourceCompatibility JavaVersion.VERSION_17
+                targetCompatibility JavaVersion.VERSION_17
+            }
+        }
+        dependencies {
+            implementation 'androidx.appcompat:appcompat:1.6.1'
+        }
+        EOF
+
+        cat << 'EOF' > app/src/main/AndroidManifest.xml
+        <?xml version="1.0" encoding="utf-8"?>
+        <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="MouseMapper">
+                <activity android:name=".MainActivity" android:exported="true">
+                    <intent-filter>
+                        <action android:name="android.intent.action.MAIN" />
+                        <category android:name="android.intent.category.LAUNCHER" />
+                    </intent-filter>
+                </activity>
+                <service android:name=".MyAccessibilityService" android:exported="true"
+                    android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                    <intent-filter>
+                        <action android:name="android.accessibilityservice.AccessibilityService" />
+                    </intent-filter>
+                    <meta-data android:name="android.accessibilityservice" android:resource="@xml/config" />
+                </service>
+            </application>
+        </manifest>
+        EOF
+
+        cat << 'EOF' > app/src/main/java/com/example/mapper/MainActivity.java
+        package com.example.mapper;
+        import android.app.Activity;
+        import android.os.Bundle;
+        import android.widget.TextView;
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                TextView tv = new TextView(this);
+                tv.setText("Маппер готов! Включите службу в настройках.");
+                setContentView(tv);
+            }
+        }
+        EOF
+
+        cat << 'EOF' > app/src/main/java/com/example/mapper/MyAccessibilityService.java
+        package com.example.mapper;
+        import android.accessibilityservice.AccessibilityService;
+        import android.graphics.Path;
+        import android.view.KeyEvent;
+        import android.view.accessibility.AccessibilityEvent;
+        import android.accessibilityservice.GestureDescription;
+        public class MyAccessibilityService extends AccessibilityService {
+            @Override
+            protected boolean onKeyEvent(KeyEvent event) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_F) {
+                    Path path = new Path();
+                    path.moveTo(500, 500);
+                    GestureDescription.Builder builder = new GestureDescription.Builder();
+                    builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 50));
+                    dispatchGesture(builder.build(), null, null);
+                    return true;
+                }
+                return super.onKeyEvent(event);
+            }
+            @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
+            @Override public void onInterrupt() {}
+        }
+        EOF
+
+        cat << 'EOF' > app/src/main/res/xml/config.xml
+        <?xml version="1.0" encoding="utf-8"?>
+        <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+            android:accessibilityEventTypes="typeAllMask"
+            android:accessibilityFlags="flagRequestFilterKeyEvents"
+            android:canRequestFilterKeyEvents="true"
+            android:description="Маппер" />
+        EOF
+
+    - name: Build APK
+      run: gradle assembleDebug
+      
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
-        name: app-debug
+        name: Mouse-Mapper-APK
         path: app/build/outputs/apk/debug/app-debug.apk
