@@ -3,7 +3,7 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-    
+    steps:
     - uses: actions/checkout@v4
     
     - name: Set up JDK 17
@@ -12,10 +12,13 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
         
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
+      
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v3
       with:
-        gradle-version: 8.4
+        gradle-version: 8.6
 
     - name: Generate All Files
       run: |
@@ -43,8 +46,13 @@ jobs:
 
         cat << 'EOF' > build.gradle
         plugins {
-            id 'com.android.application' version '8.2.2' apply false
+            id 'com.android.application' version '8.4.0' apply false
         }
+        EOF
+
+        cat << 'EOF' > gradle.properties
+        android.useAndroidX=true
+        android.enableJetifier=true
         EOF
 
         cat << 'EOF' > app/build.gradle
@@ -67,7 +75,7 @@ jobs:
             }
         }
         dependencies {
-            implementation 'androidx.appcompat:appcompat:1.6.1'
+            implementation 'androidx.appcompat:appcompat:1.7.0'
         }
         EOF
 
@@ -143,7 +151,9 @@ jobs:
         EOF
 
     - name: Build APK
-      run: gradle assembleDebug
+      run: |
+        gradle wrapper --gradle-version 8.6
+        ./gradlew assembleDebug
       
     - name: Upload APK
       uses: actions/upload-artifact@v4
