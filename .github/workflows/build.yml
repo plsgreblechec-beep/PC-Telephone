@@ -50,8 +50,6 @@ jobs:
         cat << 'EOF' > gradle.properties
         android.useAndroidX=true
         android.enableJetifier=true
-        android.nonTransitiveRClass=true
-        android.enableD8.desugaring=false
         EOF
 
         cat << 'EOF' > app/build.gradle
