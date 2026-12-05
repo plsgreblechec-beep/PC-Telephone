@@ -117,7 +117,6 @@ jobs:
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
             <application
                 android:allowBackup="true"
                 android:icon="@mipmap/ic_launcher"
@@ -263,98 +262,33 @@ jobs:
         package com.example.mapper;
         import android.accessibilityservice.AccessibilityService;
         import android.accessibilityservice.GestureDescription;
-        import android.graphics.Color;
         import android.graphics.Path;
-        import android.graphics.PixelFormat;
-        import android.view.Gravity;
         import android.view.KeyEvent;
-        import android.view.MotionEvent;
-        import android.view.View;
-        import android.view.WindowManager;
         import android.view.accessibility.AccessibilityEvent;
 
         public class MyAccessibilityService extends AccessibilityService {
-            private WindowManager windowManager;
-            private View overlayView;
-            private float lastX = -1;
-            private float lastY = -1;
-
-            @Override
-            public void onServiceConnected() {
-                super.onServiceConnected();
-                windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-                overlayView = new View(this);
-                overlayView.setBackgroundColor(Color.TRANSPARENT);
-
-                WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                        WindowManager.LayoutParams.MATCH_PARENT,
-                        WindowManager.LayoutParams.MATCH_PARENT,
-                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL |
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                        PixelFormat.TRANSLUCENT);
-
-                params.gravity = Gravity.TOP | Gravity.START;
-                
-                // ИСПОЛЬЗУЕМ АНОНИМНЫЙ КЛАСС ВМЕСТО ЛЯМБДЫ
-                overlayView.setOnGenericMotionListener(new View.OnGenericMotionListener() {
-                    @Override
-                    public boolean onGenericMotion(View v, MotionEvent event) {
-                        if (event.getSource() == MotionEvent.INPUT_SOURCE_MOUSE) {
-                            float x = event.getX();
-                            float y = event.getY();
-                            
-                            if (event.getAction() == MotionEvent.ACTION_HOVER_MOVE) {
-                                if (lastX != -1 && lastY != -1) {
-                                    simulateSwipe(lastX, lastY, x, y, 10);
-                                }
-                                lastX = x;
-                                lastY = y;
-                            } else if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                                simulateTap(x, y);
-                            }
-                        }
-                        return false;
-                    }
-                });
-
-                windowManager.addView(overlayView, params);
-            }
-
+            
             @Override
             protected boolean onKeyEvent(KeyEvent event) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                    simulateTap(500, 500); 
+                    simulateSwipe(500, 500, 800, 500); 
                     return true;
                 }
                 return super.onKeyEvent(event);
             }
 
-            private void simulateTap(float x, float y) {
-                Path path = new Path();
-                path.moveTo(x, y);
-                GestureDescription.Builder builder = new GestureDescription.Builder();
-                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 10));
-                dispatchGesture(builder.build(), null, null);
-            }
-
-            private void simulateSwipe(float startX, float startY, float endX, float endY, int duration) {
+            private void simulateSwipe(float startX, float startY, float endX, float endY) {
                 Path path = new Path();
                 path.moveTo(startX, startY);
                 path.lineTo(endX, endY);
+                
                 GestureDescription.Builder builder = new GestureDescription.Builder();
-                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, duration));
+                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 15));
                 dispatchGesture(builder.build(), null, null);
             }
 
             @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
-            @Override 
-            public void onInterrupt() {
-                if (overlayView != null && windowManager != null) {
-                    windowManager.removeView(overlayView);
-                }
-            }
+            @Override public void onInterrupt() {}
         }
         EOF
 
@@ -364,8 +298,7 @@ jobs:
             android:accessibilityEventTypes="typeAllMask"
             android:accessibilityFlags="flagRequestFilterKeyEvents"
             android:canRequestFilterKeyEvents="true"
-            android:canPerformGestures="true"
-            android:canRetrieveWindowContent="true" />
+            android:canPerformGestures="true" />
         EOF
 
     - name: Build APK
