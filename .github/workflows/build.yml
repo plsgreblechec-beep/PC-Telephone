@@ -24,7 +24,6 @@ jobs:
         mkdir -p app/src/main/res/drawable
         mkdir -p app/src/main/res/mipmap-anydpi-v26
         
-        # 1. Настройки Gradle
         cat << 'EOF' > settings.gradle
         pluginManagement {
             repositories {
@@ -83,7 +82,6 @@ jobs:
         }
         EOF
 
-        # 2. Круглая кнопка
         cat << 'EOF' > app/src/main/res/drawable/circle_button.xml
         <?xml version="1.0" encoding="utf-8"?>
         <shape xmlns:android="http://schemas.android.com/apk/res/android"
@@ -93,7 +91,6 @@ jobs:
         </shape>
         EOF
 
-        # 3. Иконка
         cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
         <?xml version="1.0" encoding="utf-8"?>
         <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -117,7 +114,6 @@ jobs:
         </vector>
         EOF
 
-        # 4. Манифест
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -153,7 +149,6 @@ jobs:
         </manifest>
         EOF
 
-        # 5. Главный экран
         cat << 'EOF' > app/src/main/java/com/example/mapper/MainActivity.java
         package com.example.mapper;
         import android.app.Activity;
@@ -178,7 +173,6 @@ jobs:
             @Override
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
-                
                 FrameLayout rootLayout = new FrameLayout(this);
                 rootLayout.setBackgroundColor(Color.BLACK);
                 rootLayout.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
@@ -265,7 +259,6 @@ jobs:
         }
         EOF
 
-        # 6. Служба с обработкой движения мыши через оверлей
         cat << 'EOF' > app/src/main/java/com/example/mapper/MyAccessibilityService.java
         package com.example.mapper;
         import android.accessibilityservice.AccessibilityService;
@@ -289,7 +282,6 @@ jobs:
             @Override
             public void onServiceConnected() {
                 super.onServiceConnected();
-                
                 windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
                 overlayView = new View(this);
                 overlayView.setBackgroundColor(Color.TRANSPARENT);
@@ -305,25 +297,26 @@ jobs:
 
                 params.gravity = Gravity.TOP | Gravity.START;
                 
-                // Обработка движения и кликов мыши
-                overlayView.setOnGenericMotionListener((v, event) -> {
-                    if (event.getSource() == MotionEvent.INPUT_SOURCE_MOUSE) {
-                        float x = event.getX();
-                        float y = event.getY();
-                        
-                        if (event.getAction() == MotionEvent.ACTION_HOVER_MOVE) {
-                            if (lastX != -1 && lastY != -1) {
-                                // Если мышь двигается, делаем свайп на разницу координат
-                                simulateSwipe(lastX, lastY, x, y, 10);
+                // ИСПОЛЬЗУЕМ АНОНИМНЫЙ КЛАСС ВМЕСТО ЛЯМБДЫ
+                overlayView.setOnGenericMotionListener(new View.OnGenericMotionListener() {
+                    @Override
+                    public boolean onGenericMotion(View v, MotionEvent event) {
+                        if (event.getSource() == MotionEvent.INPUT_SOURCE_MOUSE) {
+                            float x = event.getX();
+                            float y = event.getY();
+                            
+                            if (event.getAction() == MotionEvent.ACTION_HOVER_MOVE) {
+                                if (lastX != -1 && lastY != -1) {
+                                    simulateSwipe(lastX, lastY, x, y, 10);
+                                }
+                                lastX = x;
+                                lastY = y;
+                            } else if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                                simulateTap(x, y);
                             }
-                            lastX = x;
-                            lastY = y;
-                        } else if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                            // Клик мышью
-                            simulateTap(x, y);
                         }
+                        return false;
                     }
-                    return false;
                 });
 
                 windowManager.addView(overlayView, params);
