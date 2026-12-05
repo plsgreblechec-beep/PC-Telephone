@@ -23,7 +23,6 @@ jobs:
         mkdir -p app/src/main/res/xml
         mkdir -p app/src/main/res/drawable
         mkdir -p app/src/main/res/mipmap-anydpi-v26
-        mkdir -p app/src/main/res/values
         
         # 1. Настройки Gradle
         cat << 'EOF' > settings.gradle
@@ -80,7 +79,7 @@ jobs:
         }
         EOF
 
-        # 2. Создаем КРУГЛУЮ форму для кнопки (черный фон, белая обводка)
+        # 2. Круглая кнопка
         cat << 'EOF' > app/src/main/res/drawable/circle_button.xml
         <?xml version="1.0" encoding="utf-8"?>
         <shape xmlns:android="http://schemas.android.com/apk/res/android"
@@ -90,7 +89,7 @@ jobs:
         </shape>
         EOF
 
-        # 3. Создаем АДАПТИВНУЮ ИКОНКУ (Черный фон + Буква E)
+        # 3. Иконка
         cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
         <?xml version="1.0" encoding="utf-8"?>
         <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -114,7 +113,7 @@ jobs:
         </vector>
         EOF
 
-        # 4. Манифест (ссылаемся на новую иконку)
+        # 4. Манифест (добавили screenOrientation="portrait" - запрет поворота)
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -124,7 +123,10 @@ jobs:
                 android:label="MouseMapper"
                 android:supportsRtl="true"
                 android:theme="@android:style/Theme.Black.NoTitleBar">
-                <activity android:name=".MainActivity" android:exported="true">
+                <activity 
+                    android:name=".MainActivity" 
+                    android:exported="true"
+                    android:screenOrientation="portrait">
                     <intent-filter>
                         <action android:name="android.intent.action.MAIN" />
                         <category android:name="android.intent.category.LAUNCHER" />
@@ -146,7 +148,7 @@ jobs:
         </manifest>
         EOF
 
-        # 5. Главный экран с КРУГЛОЙ кнопкой
+        # 5. Главный экран (уменьшил шрифт кнопки)
         cat << 'EOF' > app/src/main/java/com/example/mapper/MainActivity.java
         package com.example.mapper;
         import android.app.Activity;
@@ -181,7 +183,6 @@ jobs:
                 centerLayout.setGravity(Gravity.CENTER);
                 centerLayout.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
 
-                // Сама круглая кнопка
                 FrameLayout buttonContainer = new FrameLayout(this);
                 int size = 600; 
                 FrameLayout.LayoutParams btnParams = new FrameLayout.LayoutParams(size, size);
@@ -189,13 +190,11 @@ jobs:
                 buttonContainer.setLayoutParams(btnParams);
 
                 View circle = new View(this);
-                // Применяем нашу круглую форму из XML!
                 circle.setBackgroundResource(com.example.mapper.R.drawable.circle_button);
                 FrameLayout.LayoutParams circleParams = new FrameLayout.LayoutParams(size, size);
                 circleParams.gravity = Gravity.CENTER;
                 circle.setLayoutParams(circleParams);
 
-                // Текст внутри кнопки
                 LinearLayout textLayout = new LinearLayout(this);
                 textLayout.setOrientation(LinearLayout.VERTICAL);
                 textLayout.setGravity(Gravity.CENTER);
@@ -206,7 +205,7 @@ jobs:
                 statusText = new TextView(this);
                 statusText.setText("ПОДКЛЮЧИТЬСЯ");
                 statusText.setTextColor(Color.WHITE);
-                statusText.setTextSize(24);
+                statusText.setTextSize(18); // Уменьшили шрифт
                 statusText.setGravity(Gravity.CENTER);
 
                 timerText = new TextView(this);
@@ -227,7 +226,6 @@ jobs:
                 rootLayout.addView(centerLayout);
                 setContentView(rootLayout);
 
-                // Логика таймера
                 timerRunnable = new Runnable() {
                     @Override
                     public void run() {
@@ -239,7 +237,6 @@ jobs:
                     }
                 };
 
-                // Нажатие на кнопку
                 buttonContainer.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -263,27 +260,36 @@ jobs:
         }
         EOF
 
-        # 6. Служба (как было)
+        # 6. Служба (теперь ловит ВСЕ клавиши и клики мыши)
         cat << 'EOF' > app/src/main/java/com/example/mapper/MyAccessibilityService.java
         package com.example.mapper;
         import android.accessibilityservice.AccessibilityService;
         import android.graphics.Path;
         import android.view.KeyEvent;
+        import android.view.MotionEvent;
         import android.view.accessibility.AccessibilityEvent;
         import android.accessibilityservice.GestureDescription;
+
         public class MyAccessibilityService extends AccessibilityService {
+            
             @Override
             protected boolean onKeyEvent(KeyEvent event) {
-                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_F) {
-                    Path path = new Path();
-                    path.moveTo(500, 500);
-                    GestureDescription.Builder builder = new GestureDescription.Builder();
-                    builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 50));
-                    dispatchGesture(builder.build(), null, null);
-                    return true;
+                // Ловим НАЖАТИЕ ЛЮБОЙ клавиши (ACTION_DOWN) или клик мыши
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    simulateTap(500, 500); // Делаем клик по центру экрана
+                    return true; // Съедаем нажатие, чтобы игра его не видела
                 }
                 return super.onKeyEvent(event);
             }
+
+            private void simulateTap(float x, float y) {
+                Path path = new Path();
+                path.moveTo(x, y);
+                GestureDescription.Builder builder = new GestureDescription.Builder();
+                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 50));
+                dispatchGesture(builder.build(), null, null);
+            }
+
             @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
             @Override public void onInterrupt() {}
         }
