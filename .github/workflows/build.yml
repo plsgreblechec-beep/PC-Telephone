@@ -28,6 +28,8 @@ jobs:
         cat << 'EOF' > settings.gradle
         pluginManagement {
             repositories {
+                maven { url 'https://maven.aliyun.com/repository/google' }
+                maven { url 'https://maven.aliyun.com/repository/public' }
                 google()
                 mavenCentral()
                 gradlePluginPortal()
@@ -36,6 +38,8 @@ jobs:
         dependencyResolutionManagement {
             repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
             repositories {
+                maven { url 'https://maven.aliyun.com/repository/google' }
+                maven { url 'https://maven.aliyun.com/repository/public' }
                 google()
                 mavenCentral()
             }
@@ -260,7 +264,7 @@ jobs:
         }
         EOF
 
-        # 6. Служба (ИСПРАВЛЕННАЯ - без ошибок компиляции)
+        # 6. Служба (УМЕНЬШЕНА ЗАДЕРЖКА ДО 15 МС)
         cat << 'EOF' > app/src/main/java/com/example/mapper/MyAccessibilityService.java
         package com.example.mapper;
         import android.accessibilityservice.AccessibilityService;
@@ -273,8 +277,8 @@ jobs:
             
             @Override
             protected boolean onKeyEvent(KeyEvent event) {
-                // При нажатии любой клавиши делаем свайп вправо (имитация поворота камеры)
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    // Свайп с очень маленькой задержкой (15 миллисекунд)
                     simulateSwipe(500, 500, 800, 500); 
                     return true;
                 }
@@ -287,7 +291,8 @@ jobs:
                 path.lineTo(endX, endY);
                 
                 GestureDescription.Builder builder = new GestureDescription.Builder();
-                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 100));
+                // Вместо 100 мс ставим 15 мс. Это сделает нажатие почти мгновенным.
+                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 15));
                 dispatchGesture(builder.build(), null, null);
             }
 
