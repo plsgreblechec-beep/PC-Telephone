@@ -49,6 +49,7 @@ jobs:
 
         cat << 'EOF' > gradle.properties
         android.useAndroidX=true
+        android.nonTransitiveRClass=true
         EOF
 
         cat << 'EOF' > app/build.gradle
@@ -69,11 +70,6 @@ jobs:
                 sourceCompatibility JavaVersion.VERSION_17
                 targetCompatibility JavaVersion.VERSION_17
             }
-            packaging {
-                resources {
-                    pickFirsts += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/ASL2.0', 'META-INF/*.kotlin_module']
-                }
-            }
         }
         dependencies {
             implementation 'androidx.appcompat:appcompat:1.6.1'
@@ -83,19 +79,28 @@ jobs:
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:label="MouseMapper">
+            <application
+                android:allowBackup="true"
+                android:label="MouseMapper"
+                android:supportsRtl="true"
+                android:theme="@style/Theme.AppCompat.Light.NoActionBar">
                 <activity android:name=".MainActivity" android:exported="true">
                     <intent-filter>
                         <action android:name="android.intent.action.MAIN" />
                         <category android:name="android.intent.category.LAUNCHER" />
                     </intent-filter>
                 </activity>
-                <service android:name=".MyAccessibilityService" android:exported="true"
+                <service
+                    android:name=".MyAccessibilityService"
+                    android:exported="true"
+                    android:label="Mouse Mapper Service"
                     android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                     <intent-filter>
                         <action android:name="android.accessibilityservice.AccessibilityService" />
                     </intent-filter>
-                    <meta-data android:name="android.accessibilityservice" android:resource="@xml/config" />
+                    <meta-data
+                        android:name="android.accessibilityservice"
+                        android:resource="@xml/config" />
                 </service>
             </application>
         </manifest>
@@ -148,7 +153,7 @@ jobs:
             android:accessibilityEventTypes="typeAllMask"
             android:accessibilityFlags="flagRequestFilterKeyEvents"
             android:canRequestFilterKeyEvents="true"
-            android:description="Маппер" />
+            android:canPerformGestures="true" />
         EOF
 
     - name: Build APK
