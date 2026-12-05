@@ -260,70 +260,25 @@ jobs:
         }
         EOF
 
-        # 6. Служба (ТЕПЕРЬ ЛОВИМ ДВИЖЕНИЕ МЫШИ И ДЕЛАЕМ СВАЙП)
+        # 6. Служба (ИСПРАВЛЕННАЯ - без ошибок компиляции)
         cat << 'EOF' > app/src/main/java/com/example/mapper/MyAccessibilityService.java
         package com.example.mapper;
         import android.accessibilityservice.AccessibilityService;
         import android.accessibilityservice.GestureDescription;
         import android.graphics.Path;
         import android.view.KeyEvent;
-        import android.view.MotionEvent;
         import android.view.accessibility.AccessibilityEvent;
-        import android.view.WindowManager;
-        import android.view.View;
-        import android.graphics.PixelFormat;
-        import android.graphics.Color;
-        import android.os.Handler;
 
         public class MyAccessibilityService extends AccessibilityService {
-            private WindowManager windowManager;
-            private View overlayView;
-            private float lastX = -1;
-            private float lastY = -1;
-
-            @Override
-            public void onServiceConnected() {
-                super.onServiceConnected();
-                windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-                overlayView = new View(this);
-                
-                // Прозрачный слой поверх экрана для перехвата мыши
-                overlayView.setBackgroundColor(Color.TRANSPARENT);
-                WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                        WindowManager.LayoutParams.MATCH_PARENT,
-                        WindowManager.LayoutParams.MATCH_PARENT,
-                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-                        PixelFormat.TRANSLUCENT);
-                windowManager.addView(overlayView, params);
-            }
-
+            
             @Override
             protected boolean onKeyEvent(KeyEvent event) {
+                // При нажатии любой клавиши делаем свайп вправо (имитация поворота камеры)
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                    simulateSwipe(500, 500, 500, 600); // Тестовый свайп
+                    simulateSwipe(500, 500, 800, 500); 
                     return true;
                 }
                 return super.onKeyEvent(event);
-            }
-
-            // Ловим движение мыши (если сможем)
-            @Override
-            public boolean onGenericMotionEvent(MotionEvent event) {
-                if (event.getSource() == MotionEvent.INPUT_SOURCE_MOUSE) {
-                    float x = event.getX();
-                    float y = event.getY();
-                    
-                    if (lastX != -1 && lastY != -1) {
-                        // Если мышь сдвинулась, делаем свайп
-                        simulateSwipe(lastX, lastY, x, y);
-                    }
-                    lastX = x;
-                    lastY = y;
-                    return true;
-                }
-                return super.onGenericMotionEvent(event);
             }
 
             private void simulateSwipe(float startX, float startY, float endX, float endY) {
@@ -332,18 +287,12 @@ jobs:
                 path.lineTo(endX, endY);
                 
                 GestureDescription.Builder builder = new GestureDescription.Builder();
-                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 50));
+                builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 100));
                 dispatchGesture(builder.build(), null, null);
             }
 
             @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
-            
-            @Override 
-            public void onInterrupt() {
-                if (overlayView != null && windowManager != null) {
-                    windowManager.removeView(overlayView);
-                }
-            }
+            @Override public void onInterrupt() {}
         }
         EOF
 
@@ -353,8 +302,7 @@ jobs:
             android:accessibilityEventTypes="typeAllMask"
             android:accessibilityFlags="flagRequestFilterKeyEvents"
             android:canRequestFilterKeyEvents="true"
-            android:canPerformGestures="true"
-            android:canRetrieveWindowContent="true" />
+            android:canPerformGestures="true" />
         EOF
 
     - name: Build APK
