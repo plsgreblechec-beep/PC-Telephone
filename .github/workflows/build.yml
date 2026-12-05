@@ -21,7 +21,10 @@ jobs:
       run: |
         mkdir -p app/src/main/java/com/example/mapper
         mkdir -p app/src/main/res/xml
+        mkdir -p app/src/main/res/drawable
+        mkdir -p app/src/main/res/mipmap-hdpi
         
+        # 1. Настройки Gradle
         cat << 'EOF' > settings.gradle
         pluginManagement {
             repositories {
@@ -76,14 +79,31 @@ jobs:
         }
         EOF
 
+        # 2. Иконка приложения (Буква E на черном фоне)
+        cat << 'EOF' > app/src/main/res/drawable/ic_launcher_foreground.xml
+        <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            android:width="108dp" android:height="108dp"
+            android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#FFFFFF" android:pathData="M40,30 h30 v10 h-20 v10 h15 v10 h-15 v10 h20 v10 h-30 z"/>
+        </vector>
+        EOF
+        
+        cat << 'EOF' > app/src/main/res/drawable/ic_launcher_background.xml
+        <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#000000"/>
+        </shape>
+        EOF
+
+        # 3. Манифест (с иконкой и темой)
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <application
                 android:allowBackup="true"
+                android:icon="@drawable/ic_launcher_foreground"
                 android:label="MouseMapper"
                 android:supportsRtl="true"
-                android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+                android:theme="@android:style/Theme.Black.NoTitleBar">
                 <activity android:name=".MainActivity" android:exported="true">
                     <intent-filter>
                         <action android:name="android.intent.action.MAIN" />
@@ -106,22 +126,141 @@ jobs:
         </manifest>
         EOF
 
+        # 4. Главный экран (Круглая кнопка, таймер, черный фон)
         cat << 'EOF' > app/src/main/java/com/example/mapper/MainActivity.java
         package com.example.mapper;
         import android.app.Activity;
         import android.os.Bundle;
+        import android.os.Handler;
+        import android.graphics.Color;
+        import android.graphics.Typeface;
+        import android.view.Gravity;
+        import android.view.View;
+        import android.widget.FrameLayout;
+        import android.widget.LinearLayout;
         import android.widget.TextView;
+
         public class MainActivity extends Activity {
+            private TextView timerText;
+            private TextView statusText;
+            private Handler handler = new Handler();
+            private int seconds = 0;
+            private boolean isRunning = false;
+            private Runnable timerRunnable;
+
             @Override
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
-                TextView tv = new TextView(this);
-                tv.setText("Маппер готов! Включите службу в настройках.");
-                setContentView(tv);
+                
+                FrameLayout rootLayout = new FrameLayout(this);
+                rootLayout.setBackgroundColor(Color.BLACK);
+                rootLayout.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+
+                LinearLayout centerLayout = new LinearLayout(this);
+                centerLayout.setOrientation(LinearLayout.VERTICAL);
+                centerLayout.setGravity(Gravity.CENTER);
+                FrameLayout.LayoutParams centerParams = new FrameLayout.LayoutParams(-1, -1);
+                centerLayout.setLayoutParams(centerParams);
+
+                // Круглая кнопка (имитация неона с помощью слоев)
+                FrameLayout buttonContainer = new FrameLayout(this);
+                int size = 600; // Размер в пикселях
+                FrameLayout.LayoutParams btnParams = new FrameLayout.LayoutParams(size, size);
+                btnParams.gravity = Gravity.CENTER;
+                buttonContainer.setLayoutParams(btnParams);
+
+                // Внешнее свечение (эмуляция через полупрозрачные круги)
+                View glowOuter = new View(this);
+                glowOuter.setBackgroundColor(Color.parseColor("#33555555"));
+                FrameLayout.LayoutParams glowParams = new FrameLayout.LayoutParams(size, size);
+                glowOuter.setLayoutParams(glowParams);
+                
+                View glowInner = new View(this);
+                glowInner.setBackgroundColor(Color.parseColor("#66555555"));
+                FrameLayout.LayoutParams innerParams = new FrameLayout.LayoutParams(size - 40, size - 40);
+                innerParams.gravity = Gravity.CENTER;
+                glowInner.setLayoutParams(innerParams);
+
+                // Сам круг (черный с белой обводкой)
+                View circle = new View(this);
+                circle.setBackgroundResource(android.R.drawable.btn_default);
+                // Красим фон кнопки в черный
+                circle.setBackgroundColor(Color.BLACK);
+                FrameLayout.LayoutParams circleParams = new FrameLayout.LayoutParams(size - 80, size - 80);
+                circleParams.gravity = Gravity.CENTER;
+                circle.setLayoutParams(circleParams);
+
+                // Текст внутри кнопки
+                LinearLayout textLayout = new LinearLayout(this);
+                textLayout.setOrientation(LinearLayout.VERTICAL);
+                textLayout.setGravity(Gravity.CENTER);
+                FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(-2, -2);
+                textParams.gravity = Gravity.CENTER;
+                textLayout.setLayoutParams(textParams);
+
+                statusText = new TextView(this);
+                statusText.setText("ПОДКЛЮЧИТЬСЯ");
+                statusText.setTextColor(Color.WHITE);
+                statusText.setTextSize(24);
+                statusText.setGravity(Gravity.CENTER);
+
+                timerText = new TextView(this);
+                timerText.setText("00:00");
+                timerText.setTextColor(Color.WHITE);
+                timerText.setTextSize(48);
+                timerText.setTypeface(null, Typeface.BOLD);
+                timerText.setGravity(Gravity.CENTER);
+                timerText.setVisibility(View.GONE);
+
+                textLayout.addView(statusText);
+                textLayout.addView(timerText);
+
+                buttonContainer.addView(glowOuter);
+                buttonContainer.addView(glowInner);
+                buttonContainer.addView(circle);
+                buttonContainer.addView(textLayout);
+                
+                centerLayout.addView(buttonContainer);
+                rootLayout.addView(centerLayout);
+                setContentView(rootLayout);
+
+                // Логика таймера
+                timerRunnable = new Runnable() {
+                    @Override
+                    public void run() {
+                        seconds++;
+                        int mins = seconds / 60;
+                        int secs = seconds % 60;
+                        timerText.setText(String.format("%02d:%02d", mins, secs));
+                        if (isRunning) handler.postDelayed(this, 1000);
+                    }
+                };
+
+                // Нажатие на кнопку
+                buttonContainer.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (!isRunning) {
+                            isRunning = true;
+                            statusText.setVisibility(View.GONE);
+                            timerText.setVisibility(View.VISIBLE);
+                            seconds = 0;
+                            timerText.setText("00:00");
+                            handler.postDelayed(timerRunnable, 1000);
+                        } else {
+                            isRunning = false;
+                            statusText.setVisibility(View.VISIBLE);
+                            statusText.setText("ОСТАНОВЛЕНО");
+                            timerText.setVisibility(View.GONE);
+                            handler.removeCallbacks(timerRunnable);
+                        }
+                    }
+                });
             }
         }
         EOF
 
+        # 5. Логика службы (как было)
         cat << 'EOF' > app/src/main/java/com/example/mapper/MyAccessibilityService.java
         package com.example.mapper;
         import android.accessibilityservice.AccessibilityService;
